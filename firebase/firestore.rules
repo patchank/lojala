@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isPlatformAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isPlatformAdmin == true;
+    }
+
+    function isBusinessStaff(businessId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/businesses/$(businessId)/staff/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/staff/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isBusinessOwner(businessId) {
+      return isBusinessStaff(businessId) &&
+        get(/databases/$(database)/documents/businesses/$(businessId)/staff/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    // All writes to sensitive collections are strictly server-only via Firebase Admin SDK.
+    // Client SDK only performs tenant-scoped reads where explicitly allowed.
+
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isPlatformAdmin();
+      allow write: if false;
+    }
+
+    match /qrTokens/{qrToken} {
+      allow read, write: if false;
+    }
+
+    match /businessSlugs/{slug} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /invites/{token} {
+      allow read, write: if false;
+    }
+
+    match /businesses/{businessId} {
+      // Active businesses are publicly readable so branded /<slug> pages can render
+      allow read: if resource.data.status == 'active' || isBusinessStaff(businessId) || isPlatformAdmin();
+      allow write: if false;
+
+      match /staff/{staffUid} {
+        allow read: if isSelf(staffUid) || isBusinessOwner(businessId) || isPlatformAdmin();
+        allow write: if false;
+      }
+
+      match /members/{memberUid} {
+        allow read: if isSelf(memberUid) || isBusinessStaff(businessId) || isPlatformAdmin();
+        allow write: if false;
+      }
+
+      match /rewards/{rewardId} {
+        allow read: if (isSignedIn() && resource.data.uid == request.auth.uid) || isBusinessStaff(businessId) || isPlatformAdmin();
+        allow write: if false;
+      }
+
+      match /transactions/{txId} {
+        allow read: if isBusinessOwner(businessId) || isPlatformAdmin();
+        allow write: if false;
+      }
+    }
+
+    // Collection group rule enabling a customer's general Wallet query across businesses
+    match /{path=**}/members/{memberUid} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

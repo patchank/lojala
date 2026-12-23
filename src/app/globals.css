@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --lojala-canvas: #faf8fc;
+  --lojala-surface: #ffffff;
+  --lojala-surface-soft: #f3eff8;
+  --lojala-ink: #1e1633;
+  --lojala-ink-muted: #5c5372;
+  --lojala-border: rgba(59, 40, 138, 0.11);
+  --lojala-indigo: #3b288a;
+  --lojala-plum: #592561;
+  --lojala-coral: #ff7052;
+}
+
+@theme inline {
+  --color-canvas: var(--lojala-canvas);
+  --color-surface: var(--lojala-surface);
+  --color-surface-soft: var(--lojala-surface-soft);
+  --color-ink: var(--lojala-ink);
+  --color-ink-muted: var(--lojala-ink-muted);
+  --color-brand-indigo: var(--lojala-indigo);
+  --color-brand-plum: var(--lojala-plum);
+  --color-brand-coral: var(--lojala-coral);
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--lojala-canvas);
+  color: var(--lojala-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.lojala-gradient {
+  background: linear-gradient(135deg, var(--lojala-coral) 0%, var(--lojala-plum) 62%, var(--lojala-indigo) 100%);
+}
+
+.lojala-gradient-subtle {
+  background: linear-gradient(135deg, rgba(255, 112, 82, 0.1) 0%, rgba(89, 37, 97, 0.08) 55%, rgba(59, 40, 138, 0.08) 100%);
+}
+
+.lojala-card {
+  background-color: var(--lojala-surface);
+  border: 1px solid var(--lojala-border);
+  border-radius: 1.5rem;
+  box-shadow: 0 8px 30px -18px rgba(59, 40, 138, 0.18);
+}

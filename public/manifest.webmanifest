@@ -1,0 +1,15 @@
+{
+  "name": "lojala",
+  "short_name": "lojala",
+  "start_url": "/wallet",
+  "display": "standalone",
+  "background_color": "#FAF8FC",
+  "theme_color": "#3B288A",
+  "icons": [
+    {
+      "src": "/brand/lojala-imagotipo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
