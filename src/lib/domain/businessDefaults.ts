@@ -16,6 +16,7 @@ export const RESERVED_BUSINESS_SLUGS = new Set([
   "lojala",
   "settings",
   "auth",
+  "terms",
   "favicon.ico",
   "robots.txt",
   "sitemap.xml",

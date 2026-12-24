@@ -54,20 +54,114 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
     setProfile(initialProfile);
   }, [initialProfile]);
 
-  // Real-time Firestore listener on users/{uid} so stamps, undos, and redemptions
-  // push live to the customer's phone and navigate them to the business card without reloading.
+  const handleIncomingEvent = useCallback(
+    (incoming: LiveLoyaltyEvent | null) => {
+      if (
+        !incoming?.eventId ||
+        incoming.eventId === lastSeenEventIdRef.current
+      ) {
+        return;
+      }
+
+      lastSeenEventIdRef.current = incoming.eventId;
+      setLiveEvent(incoming);
+
+      if (dismissTimerRef.current) {
+        window.clearTimeout(dismissTimerRef.current);
+      }
+      dismissTimerRef.current = window.setTimeout(() => {
+        setLiveEvent((current) =>
+          current?.eventId === incoming.eventId ? null : current
+        );
+      }, 7000);
+
+      // Notify components (e.g. fullscreen QR modal) that a live event arrived
+      window.dispatchEvent(
+        new CustomEvent("lojala:loyalty-event", { detail: incoming })
+      );
+
+      const currentPath = pathnameRef.current || "/";
+      const isStaffOrAdminRoute =
+        currentPath.startsWith("/staff") || currentPath.startsWith("/admin");
+
+      if (!isStaffOrAdminRoute && incoming.businessSlug) {
+        const targetPath = `/${incoming.businessSlug}`;
+        if (currentPath !== targetPath) {
+          router.push(targetPath);
+          window.setTimeout(() => router.refresh(), 180);
+        } else {
+          router.refresh();
+        }
+      }
+    },
+    [router]
+  );
+
+  // Primary channel: real-time Firestore onSnapshot on users/{uid}.
+  // Automatic first-party fallback: if an ad-blocker/privacy shield blocks
+  // firestore.googleapis.com, gently polls /api/auth/live-event while tab is visible.
   useEffect(() => {
     const uid = profile?.uid;
     if (!uid) return;
 
     const auth = getFirebaseAuth();
     const db = getFirebaseDb();
-    if (!auth || !db) return;
 
     let cancelled = false;
     let syncedCustomToken = false;
+    let firestoreConnected = false;
     let unsubscribeSnapshot: (() => void) | null = null;
-    let initialized = false;
+    let unsubscribeAuth: (() => void) | null = null;
+    let fallbackIntervalId: number | null = null;
+    let connectTimeoutId: number | null = null;
+
+    const stopFallbackPolling = () => {
+      if (fallbackIntervalId !== null) {
+        window.clearInterval(fallbackIntervalId);
+        fallbackIntervalId = null;
+      }
+    };
+
+    const startFallbackPolling = () => {
+      if (cancelled || firestoreConnected || fallbackIntervalId !== null) return;
+
+      const pollOnce = async () => {
+        if (cancelled || firestoreConnected) return;
+        if (document.visibilityState !== "visible") return;
+        const currentPath = pathnameRef.current || "/";
+        if (currentPath.startsWith("/staff") || currentPath.startsWith("/admin")) {
+          return;
+        }
+        try {
+          const res = await fetch("/api/auth/live-event", {
+            cache: "no-store",
+          });
+          if (!res.ok || cancelled) return;
+          const data = await res.json();
+          handleIncomingEvent((data.event as LiveLoyaltyEvent | null) ?? null);
+        } catch {
+          // Ignore transient network failures
+        }
+      };
+
+      fallbackIntervalId = window.setInterval(pollOnce, 3500);
+    };
+
+    if (!auth || !db) {
+      startFallbackPolling();
+      return () => {
+        cancelled = true;
+        stopFallbackPolling();
+      };
+    }
+
+    // If Firestore hasn't delivered its initial snapshot within 4.5s
+    // (e.g. blocked by uBlock/Brave Shields), enable first-party fallback automatically.
+    connectTimeoutId = window.setTimeout(() => {
+      if (!firestoreConnected) {
+        startFallbackPolling();
+      }
+    }, 4500);
 
     const attachListener = (activeUid: string) => {
       if (unsubscribeSnapshot) {
@@ -75,16 +169,16 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
         unsubscribeSnapshot = null;
       }
 
-      initialized = false;
+      let initialized = false;
       const userDocRef = doc(db, "users", activeUid);
 
       unsubscribeSnapshot = onSnapshot(
         userDocRef,
         (snap) => {
-          if (!snap.exists()) {
-            console.warn("[lojala live] user doc missing:", activeUid);
-            return;
-          }
+          firestoreConnected = true;
+          stopFallbackPolling();
+
+          if (!snap.exists()) return;
           const data = snap.data() as Partial<UserProfile>;
           const incoming = data.lastLoyaltyEvent ?? null;
 
@@ -96,51 +190,16 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
             return;
           }
 
-          if (
-            !incoming?.eventId ||
-            incoming.eventId === lastSeenEventIdRef.current
-          ) {
-            return;
-          }
-
-          lastSeenEventIdRef.current = incoming.eventId;
-          setLiveEvent(incoming);
-
-          if (dismissTimerRef.current) {
-            window.clearTimeout(dismissTimerRef.current);
-          }
-          dismissTimerRef.current = window.setTimeout(() => {
-            setLiveEvent((current) =>
-              current?.eventId === incoming.eventId ? null : current
-            );
-          }, 7000);
-
-          // Notify components (e.g. fullscreen QR modal) that a live event arrived
-          window.dispatchEvent(
-            new CustomEvent("lojala:loyalty-event", { detail: incoming })
-          );
-
-          const currentPath = pathnameRef.current || "/";
-          const isStaffOrAdminRoute =
-            currentPath.startsWith("/staff") || currentPath.startsWith("/admin");
-
-          if (!isStaffOrAdminRoute && incoming.businessSlug) {
-            const targetPath = `/${incoming.businessSlug}`;
-            if (currentPath !== targetPath) {
-              router.push(targetPath);
-              window.setTimeout(() => router.refresh(), 180);
-            } else {
-              router.refresh();
-            }
-          }
+          handleIncomingEvent(incoming);
         },
-        (err) => {
-          console.warn("[lojala live] Firestore snapshot error:", err);
+        () => {
+          // Firestore channel blocked (e.g. ad-blocker) — fall back silently to first-party route
+          startFallbackPolling();
         }
       );
     };
 
-    const unsubscribeAuth = onAuthStateChanged(auth, async (fbUser) => {
+    unsubscribeAuth = onAuthStateChanged(auth, async (fbUser) => {
       if (cancelled) return;
 
       if (fbUser && fbUser.uid === uid) {
@@ -148,8 +207,6 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
         return;
       }
 
-      // Server session cookie is valid, but client Firebase Auth isn't signed in yet
-      // (common on mobile Safari / incognito / after reload). Sync via custom token once.
       if (!syncedCustomToken) {
         syncedCustomToken = true;
         try {
@@ -157,28 +214,30 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
             cache: "no-store",
           });
           if (!res.ok || cancelled) {
-            console.warn("[lojala live] custom-token HTTP error:", res.status);
+            startFallbackPolling();
             return;
           }
           const data = await res.json();
           if (data.customToken && !cancelled) {
             await signInWithCustomToken(auth, data.customToken as string);
           }
-        } catch (err) {
-          console.warn("[lojala live] Client auth sync failed:", err);
+        } catch {
+          startFallbackPolling();
         }
       }
     });
 
     return () => {
       cancelled = true;
-      unsubscribeAuth();
+      if (connectTimeoutId !== null) window.clearTimeout(connectTimeoutId);
+      stopFallbackPolling();
+      if (unsubscribeAuth) unsubscribeAuth();
       if (unsubscribeSnapshot) unsubscribeSnapshot();
       if (dismissTimerRef.current) {
         window.clearTimeout(dismissTimerRef.current);
       }
     };
-  }, [profile?.uid, router]);
+  }, [profile?.uid, handleIncomingEvent]);
 
   const refreshProfile = useCallback(async () => {
     try {

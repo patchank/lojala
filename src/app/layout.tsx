@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { AuthProvider } from "@/components/auth/AuthProvider";
+import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { getServerSessionUser } from "@/lib/firebase/session";
 import "./globals.css";
@@ -25,6 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t("title"),
     description: t("description"),
     manifest: "/manifest.webmanifest",
+    icons: {
+      icon: "/brand/lojala-imagotipo.svg",
+      shortcut: "/brand/lojala-imagotipo.svg",
+    },
   };
 }
 
@@ -50,13 +55,14 @@ export default async function RootLayout({
       lang={locale}
       className={`${inter.variable} ${plusJakartaSans.variable}`}
     >
-      <body className="min-h-dvh bg-[var(--lojala-canvas)] text-[var(--lojala-ink)] antialiased">
+      <body className="flex min-h-dvh flex-col bg-[var(--lojala-canvas)] text-[var(--lojala-ink)] antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <AuthProvider initialProfile={initialProfile}>
             <AppHeader />
-            <main className="mx-auto w-full max-w-2xl px-4 pt-6">
+            <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6">
               {children}
             </main>
+            <AppFooter />
           </AuthProvider>
         </NextIntlClientProvider>
       </body>

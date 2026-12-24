@@ -1,8 +1,15 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Award, ChevronRight, ShieldCheck, Sparkles, Store } from "lucide-react";
+import { ChevronRight, Gift, ShieldCheck, Sparkles, Store } from "lucide-react";
+import { IconRenderer } from "@/components/business/IconRenderer";
+import {
+  computeCardPalette,
+  getContrastTextColor,
+  normalizeHexColor,
+} from "@/lib/domain/contrast";
 import type {
   UserProfile,
   WalletMembershipSummary,
@@ -102,56 +109,120 @@ export function WalletView({ profile, memberships }: WalletViewProps) {
             {memberships.map((item) => {
               const progressPct =
                 item.cardSize > 0
-                  ? Math.min(100, Math.round((item.currentCardStamps / item.cardSize) * 100))
+                  ? Math.min(
+                      100,
+                      Math.round((item.currentCardStamps / item.cardSize) * 100)
+                    )
                   : 0;
+
+              const palette = computeCardPalette(
+                item.primaryColor,
+                item.accentColor,
+                item.cardSurfaceStyle || "light"
+              );
+              const accentHex = normalizeHexColor(item.accentColor, "#FF7052");
+              const accentFg = getContrastTextColor(accentHex);
+              const initial = (item.businessName.trim()[0] || "L").toUpperCase();
 
               return (
                 <Link
                   key={item.businessId}
                   href={`/${item.businessSlug}`}
-                  className="lojala-card block p-4 transition hover:border-[rgba(59,40,138,0.28)]"
+                  className="block overflow-hidden rounded-3xl p-4 shadow-sm transition hover:scale-[1.005]"
+                  style={{
+                    background: palette.cardBackground,
+                    border: `1px solid ${palette.cardBorder}`,
+                    color: palette.textPrimary,
+                  }}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-base font-bold text-[var(--lojala-ink)]">
-                        {item.businessName}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--lojala-ink-muted)]">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lojala-surface-soft)] px-2.5 py-0.5 font-semibold text-[var(--lojala-indigo)]">
-                          <Award className="h-3 w-3" />
-                          {item.levelName}
-                        </span>
-                        <span>
-                          {t("completedCards", { count: item.completedCardsCount })}
-                        </span>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl font-display text-base font-bold"
+                        style={{
+                          backgroundColor: palette.badgeBg,
+                          color: palette.badgeText,
+                        }}
+                      >
+                        {item.businessLogoUrl ? (
+                          <Image
+                            src={item.businessLogoUrl}
+                            alt={item.businessName}
+                            width={44}
+                            height={44}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          initial
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-base font-bold leading-tight">
+                          {item.businessName}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                            style={{
+                              backgroundColor: palette.badgeBg,
+                              color: palette.badgeText,
+                            }}
+                          >
+                            <IconRenderer
+                              icon={item.levelIcon}
+                              className="h-3 w-3"
+                              size={12}
+                            />
+                            {item.levelName}
+                          </span>
+                          <span style={{ color: palette.textMuted }}>
+                            {t("completedCards", {
+                              count: item.completedCardsCount,
+                            })}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[var(--lojala-ink-muted)]" />
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: palette.textMuted }}
+                    />
                   </div>
 
                   <div className="mt-4">
-                    <div className="flex items-center justify-between text-xs font-medium">
-                      <span className="text-[var(--lojala-ink)]">
+                    <div className="flex items-center justify-between gap-2 text-xs font-medium">
+                      <span>
                         {t("stampsProgress", {
                           current: item.currentCardStamps,
                           target: item.cardSize,
                         })}
                       </span>
                       {item.availableRewardsCount > 0 && (
-                        <span className="font-semibold text-[var(--lojala-coral)]">
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                          style={{
+                            backgroundColor: accentHex,
+                            color: accentFg,
+                          }}
+                        >
+                          <Gift className="h-3 w-3" />
                           {t("availableRewards", {
                             count: item.availableRewardsCount,
                           })}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--lojala-surface-soft)]">
+                    <div
+                      className="mt-1.5 h-2 overflow-hidden rounded-full"
+                      style={{ backgroundColor: palette.slotEmptyBg }}
+                    >
                       <div
                         className="h-full rounded-full transition-all"
                         style={{
                           width: `${progressPct}%`,
-                          backgroundColor: item.primaryColor || "var(--lojala-indigo)",
+                          backgroundColor: palette.slotFilledBg,
                         }}
                       />
                     </div>

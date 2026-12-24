@@ -25,6 +25,26 @@
     "adminMode": "Admin",
     "home": "Inicio"
   },
+  "footer": {
+    "createdBy": "creado por patchank",
+    "termsLink": "Términos y Condiciones"
+  },
+  "terms": {
+    "title": "Términos y Condiciones",
+    "subtitle": "Reglas claras y honestas para usar lojala.",
+    "lastUpdated": "Última actualización: diciembre 2026",
+    "intro": "lojala es un proyecto independiente y sencillo de tarjetas de sellos digitales creado para ayudar a pequeños negocios locales a premiar a sus clientes frecuentes sin fricción. Al usar lojala, aceptas las condiciones descritas abajo.",
+    "dataPromiseTitle": "Tus datos son solo tuyos",
+    "dataPromiseItem1": "Nunca venderemos, rentaremos ni comercializaremos tus datos personales ni los datos de tu negocio con terceros.",
+    "dataPromiseItem2": "Nunca manipularemos, alteraremos ni modificaremos los registros de sellos, niveles o recompensas.",
+    "dataPromiseItem3": "Nunca contactaremos directamente a los clientes de ningún negocio para fines comerciales, promociones ni comunicaciones de terceros.",
+    "dataPromiseItem4": "Solo recopilamos lo mínimo indispensable para que tu código QR funcione (tu nombre y correo electrónico).",
+    "availabilityTitle": "Experimento social y disponibilidad del servicio",
+    "availabilityBody": "Actualmente lojala opera como un experimento social y proyecto independiente. Por esta razón, por el momento no podemos garantizar la disponibilidad continua del servicio, tiempo de actividad ni conservación permanente de los datos. La plataforma se ofrece \"tal cual\" y puede cambiar, pausarse o finalizarse en cualquier momento.",
+    "responsibilitiesTitle": "Negocios y uso justo",
+    "responsibilitiesBody": "Cada negocio participante configura y es responsable de cumplir sus propias reglas de sellos y recompensas. Nos reservamos el derecho de suspender cuentas o negocios en caso de abuso o uso fraudulento.",
+    "backLink": "Volver a lojala"
+  },
   "common": {
     "save": "Guardar",
     "saving": "Guardando...",

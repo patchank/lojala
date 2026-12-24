@@ -25,6 +25,26 @@
     "adminMode": "Admin",
     "home": "Home"
   },
+  "footer": {
+    "createdBy": "created by patchank",
+    "termsLink": "Terms & Conditions"
+  },
+  "terms": {
+    "title": "Terms & Conditions",
+    "subtitle": "Plain, honest terms for using lojala.",
+    "lastUpdated": "Last updated: December 2026",
+    "intro": "lojala is a simple, independent digital stamp-card project built to help small local businesses reward their regulars with zero friction. By using lojala, you agree to the principles below.",
+    "dataPromiseTitle": "Your data stays yours",
+    "dataPromiseItem1": "We will never sell, rent, or trade your personal data or business data to third parties.",
+    "dataPromiseItem2": "We will never alter, inflate, or manipulate your loyalty records, stamps, or rewards.",
+    "dataPromiseItem3": "We will never contact a business's customers directly for marketing, promotions, or third-party outreach.",
+    "dataPromiseItem4": "We only collect the bare minimum required to make your QR card work (your name and email).",
+    "availabilityTitle": "Social experiment & service availability",
+    "availabilityBody": "lojala is currently run as a social experiment and independent project. Because of this, we cannot guarantee uninterrupted service availability, uptime, or permanent data retention. The platform is provided \"as is\" and may change, pause, or be discontinued at any time.",
+    "responsibilitiesTitle": "Businesses & fair use",
+    "responsibilitiesBody": "Each participating business independently configures and honors its own stamp rules and rewards. We reserve the right to suspend accounts or businesses in cases of abuse or fraudulent use.",
+    "backLink": "Back to lojala"
+  },
   "common": {
     "save": "Save",
     "saving": "Saving...",

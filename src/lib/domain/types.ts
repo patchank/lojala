@@ -169,6 +169,7 @@ export interface WalletMembershipSummary {
   businessLogoUrl: string | null;
   primaryColor: string;
   accentColor: string;
+  cardSurfaceStyle: CardSurfaceStyle;
   levelName: string;
   levelIcon: IconConfig;
   currentCardStamps: number;

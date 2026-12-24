@@ -63,6 +63,7 @@ async function loadWalletMemberships(
           businessLogoUrl: biz.branding.logoUrl,
           primaryColor: biz.branding.primaryColor,
           accentColor: biz.branding.accentColor,
+          cardSurfaceStyle: biz.branding.cardSurfaceStyle,
           levelName: level?.name || "",
           levelIcon: level?.icon || { type: "preset", value: "star" },
           currentCardStamps: member.currentCardStamps,
