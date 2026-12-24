@@ -8,6 +8,7 @@ export const RESERVED_BUSINESS_SLUGS = new Set([
   "account",
   "login",
   "signup",
+  "forgot-password",
   "scan",
   "invite",
   "api",

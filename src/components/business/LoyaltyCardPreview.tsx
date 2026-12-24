@@ -1,8 +1,10 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Gift } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { computeCardPalette } from "@/lib/domain/contrast";
 import type {
   BrandKit,
@@ -13,6 +15,7 @@ import type {
 import { IconRenderer } from "./IconRenderer";
 
 interface LoyaltyCardPreviewProps {
+  businessId?: string;
   businessName: string;
   branding: BrandKit;
   levels: LoyaltyLevel[];
@@ -21,6 +24,7 @@ interface LoyaltyCardPreviewProps {
   currentStamps?: number;
   completedCardsCount?: number;
   filledSlotIcons?: IconConfig[];
+  filledSlotTxIds?: string[];
   isPreview?: boolean;
 }
 
@@ -31,6 +35,7 @@ function computeBalancedColumns(totalSlots: number, maxPerRow = 5): number {
 }
 
 export function LoyaltyCardPreview({
+  businessId,
   businessName,
   branding,
   levels,
@@ -39,9 +44,25 @@ export function LoyaltyCardPreview({
   currentStamps = 0,
   completedCardsCount = 0,
   filledSlotIcons,
+  filledSlotTxIds,
   isPreview = false,
 }: LoyaltyCardPreviewProps) {
   const t = useTranslations("business");
+  const { lastLiveEvent } = useAuth();
+
+  const liveStampEventId =
+    !isPreview &&
+    businessId &&
+    lastLiveEvent &&
+    lastLiveEvent.businessId === businessId &&
+    (lastLiveEvent.type === "stamp" ||
+      (lastLiveEvent.type === "adjust" && lastLiveEvent.stampsDelta > 0))
+      ? lastLiveEvent.eventId
+      : null;
+
+  const justCompletedCard = Boolean(
+    liveStampEventId && (lastLiveEvent?.completedCardDelta ?? 0) > 0
+  );
 
   const sortedLevels = [...levels].sort(
     (a, b) => a.minCompletedCards - b.minCompletedCards
@@ -134,7 +155,10 @@ export function LoyaltyCardPreview({
 
         {currentLevel && (
           <div
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
+            key={justCompletedCard ? `lvl-${liveStampEventId}` : currentLevel.id}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+              justCompletedCard ? "lojala-reward-celebrate" : ""
+            }`}
             style={{
               backgroundColor: palette.badgeBg,
               color: palette.badgeText,
@@ -192,57 +216,80 @@ export function LoyaltyCardPreview({
           gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
         }}
       >
-        {Array.from({ length: cardSize }, (_, idx) => {
-          const slotNumber = idx + 1;
-          const isFilled = slotNumber <= clampedStamps;
-          const milestone = milestoneMap.get(slotNumber);
-          const slotIcon =
-            filledSlotIcons?.[idx] ??
-            activeStamps[idx % Math.max(activeStamps.length, 1)]?.icon ??
-            fallbackStampIcon;
+        {(() => {
+          let freshCounter = 0;
+          return Array.from({ length: cardSize }, (_, idx) => {
+            const slotNumber = idx + 1;
+            const isFilled = slotNumber <= clampedStamps;
+            const milestone = milestoneMap.get(slotNumber);
+            const slotIcon =
+              filledSlotIcons?.[idx] ??
+              activeStamps[idx % Math.max(activeStamps.length, 1)]?.icon ??
+              fallbackStampIcon;
+            const isFreshStamp = Boolean(
+              isFilled &&
+                liveStampEventId &&
+                filledSlotTxIds?.[idx] === liveStampEventId
+            );
+            const freshDelayMs = isFreshStamp ? freshCounter++ * 90 : 0;
 
-          return (
-            <div
-              key={slotNumber}
-              title={milestone ? milestone.rewardTitle : undefined}
-              className="relative flex aspect-square items-center justify-center rounded-2xl transition-transform"
-              style={{
-                backgroundColor: isFilled
-                  ? palette.slotFilledBg
-                  : palette.slotEmptyBg,
-                color: isFilled ? palette.slotFilledFg : palette.textMuted,
-                border: milestone
-                  ? `2px solid ${palette.milestoneRing}`
-                  : `1.5px dashed ${isFilled ? "transparent" : palette.slotEmptyBorder}`,
-              }}
-            >
-              {isFilled ? (
-                <IconRenderer icon={slotIcon} className="h-5 w-5" size={22} />
-              ) : milestone ? (
-                <Gift className="h-4 w-4 opacity-80" aria-hidden="true" />
-              ) : (
-                <span className="text-[11px] font-semibold opacity-65">
-                  {slotNumber}
-                </span>
-              )}
+            return (
+              <div
+                key={
+                  isFreshStamp
+                    ? `${slotNumber}-${liveStampEventId}`
+                    : slotNumber
+                }
+                title={milestone ? milestone.rewardTitle : undefined}
+                className={`relative flex aspect-square items-center justify-center rounded-2xl transition-transform ${
+                  isFreshStamp ? "lojala-stamp-fresh" : ""
+                }`}
+                style={
+                  {
+                    backgroundColor: isFilled
+                      ? palette.slotFilledBg
+                      : palette.slotEmptyBg,
+                    color: isFilled ? palette.slotFilledFg : palette.textMuted,
+                    border: milestone
+                      ? `2px solid ${palette.milestoneRing}`
+                      : `1.5px dashed ${isFilled ? "transparent" : palette.slotEmptyBorder}`,
+                    "--stamp-delay": `${freshDelayMs}ms`,
+                    "--stamp-ring-color": palette.milestoneRing,
+                  } as CSSProperties
+                }
+              >
+                {isFreshStamp && (
+                  <span className="lojala-stamp-ripple" aria-hidden="true" />
+                )}
 
-              {milestone && (
-                <span
-                  className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold"
-                  style={{
-                    backgroundColor: palette.milestoneRing,
-                    color:
-                      palette.milestoneRing === "#FFFFFF"
-                        ? branding.primaryColor
-                        : "#FFFFFF",
-                  }}
-                >
-                  ★
-                </span>
-              )}
-            </div>
-          );
-        })}
+                {isFilled ? (
+                  <IconRenderer icon={slotIcon} className="h-5 w-5" size={22} />
+                ) : milestone ? (
+                  <Gift className="h-4 w-4 opacity-80" aria-hidden="true" />
+                ) : (
+                  <span className="text-[11px] font-semibold opacity-65">
+                    {slotNumber}
+                  </span>
+                )}
+
+                {milestone && (
+                  <span
+                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold"
+                    style={{
+                      backgroundColor: palette.milestoneRing,
+                      color:
+                        palette.milestoneRing === "#FFFFFF"
+                          ? branding.primaryColor
+                          : "#FFFFFF",
+                    }}
+                  >
+                    ★
+                  </span>
+                )}
+              </div>
+            );
+          });
+        })()}
       </div>
 
       {/* Level milestones summary */}

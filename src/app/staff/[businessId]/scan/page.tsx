@@ -28,6 +28,7 @@ export default async function StaffScanPage({ params }: StaffScanPageProps) {
     <CounterScannerWorkspace
       businessId={business.id}
       businessName={business.name}
+      businessSlug={business.slug}
       activeStamps={activeStamps}
     />
   );

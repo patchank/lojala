@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Gift, ShieldCheck, Sparkles, Store } from "lucide-react";
+import { ChevronRight, Gift, ShieldCheck, Sparkles } from "lucide-react";
 import { IconRenderer } from "@/components/business/IconRenderer";
+import { StaffBusinessCard } from "@/components/staff/StaffBusinessCard";
 import {
   computeCardPalette,
   getContrastTextColor,
@@ -14,14 +15,20 @@ import type {
   UserProfile,
   WalletMembershipSummary,
 } from "@/lib/domain/types";
+import type { StaffBusinessSummary } from "@/lib/firebase/authz";
 import { PersonalQrCard } from "./PersonalQrCard";
 
 interface WalletViewProps {
   profile: UserProfile;
   memberships: WalletMembershipSummary[];
+  staffBusinesses: StaffBusinessSummary[];
 }
 
-export function WalletView({ profile, memberships }: WalletViewProps) {
+export function WalletView({
+  profile,
+  memberships,
+  staffBusinesses,
+}: WalletViewProps) {
   const t = useTranslations("wallet");
   const displayName = profile.displayName || profile.email.split("@")[0] || "";
 
@@ -36,51 +43,45 @@ export function WalletView({ profile, memberships }: WalletViewProps) {
         </p>
       </section>
 
-      <PersonalQrCard qrToken={profile.qrToken} displayName={displayName} />
-
-      {(profile.isPlatformAdmin || profile.staffBusinessIds.length > 0) && (
-        <section className="space-y-2.5">
-          {profile.staffBusinessIds.length > 0 && (
-            <Link
-              href="/staff"
-              className="lojala-gradient-subtle flex items-center gap-3 rounded-3xl border border-[var(--lojala-border)] px-4 py-3.5 transition hover:border-[rgba(59,40,138,0.28)]"
-            >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--lojala-indigo)] text-white">
-                <Store className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[var(--lojala-ink)]">
-                  {t("staffBannerTitle")}
-                </p>
-                <p className="text-xs text-[var(--lojala-ink-muted)]">
-                  {t("staffBannerBody")}
-                </p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--lojala-indigo)]" />
-            </Link>
-          )}
-
-          {profile.isPlatformAdmin && (
-            <Link
-              href="/admin"
-              className="lojala-gradient-subtle flex items-center gap-3 rounded-3xl border border-[var(--lojala-border)] px-4 py-3.5 transition hover:border-[rgba(89,37,97,0.3)]"
-            >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--lojala-plum)] text-white">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[var(--lojala-ink)]">
-                  {t("adminBannerTitle")}
-                </p>
-                <p className="text-xs text-[var(--lojala-ink-muted)]">
-                  {t("adminBannerBody")}
-                </p>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[var(--lojala-plum)]" />
-            </Link>
-          )}
+      {/* Branded Staff Business Card(s) surfaced right at the top for 1-tap counter access */}
+      {staffBusinesses.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-bold text-[var(--lojala-ink)]">
+            {t("staffSectionTitle", { count: staffBusinesses.length })}
+          </h2>
+          <div className="space-y-3">
+            {staffBusinesses.map(({ business, role }) => (
+              <StaffBusinessCard
+                key={business.id}
+                business={business}
+                role={role}
+              />
+            ))}
+          </div>
         </section>
       )}
+
+      {profile.isPlatformAdmin && (
+        <Link
+          href="/admin"
+          className="lojala-gradient-subtle flex items-center gap-3 rounded-3xl border border-[var(--lojala-border)] px-4 py-3.5 transition hover:border-[rgba(89,37,97,0.3)]"
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--lojala-plum)] text-white">
+            <ShieldCheck className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[var(--lojala-ink)]">
+              {t("adminBannerTitle")}
+            </p>
+            <p className="text-xs text-[var(--lojala-ink-muted)]">
+              {t("adminBannerBody")}
+            </p>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[var(--lojala-plum)]" />
+        </Link>
+      )}
+
+      <PersonalQrCard qrToken={profile.qrToken} displayName={displayName} />
 
       <section className="space-y-3">
         <div className="flex items-baseline justify-between">

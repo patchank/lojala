@@ -44,6 +44,21 @@ export function hexWithAlpha(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${clamped})`;
 }
 
+/**
+ * Returns a 100% opaque light hex tint by mixing the color with pure white.
+ * Useful for card surfaces layered over animated gradient borders so nothing bleeds through.
+ */
+export function tintWithWhite(hex: string, colorRatio = 0.06): string {
+  const { r, g, b } = hexToRgb(hex);
+  const t = Math.max(0, Math.min(1, colorRatio));
+  const mix = (channel: number) =>
+    Math.round(255 * (1 - t) + channel * t)
+      .toString(16)
+      .padStart(2, "0")
+      .toUpperCase();
+  return `#${mix(r)}${mix(g)}${mix(b)}`;
+}
+
 export interface ComputedCardPalette {
   cardBackground: string;
   cardBorder: string;

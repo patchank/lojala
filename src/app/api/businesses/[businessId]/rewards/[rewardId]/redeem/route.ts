@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { ERROR_KEYS } from "@/lib/domain/errors";
+import { UNDO_WINDOW_MS } from "@/lib/domain/loyaltyEngine";
 import type {
   AuditTransaction,
   Business,
@@ -28,11 +29,15 @@ export async function POST(_request: Request, context: RouteContext) {
     const db = getAdminDb();
     const bizRef = db.collection("businesses").doc(businessId);
     const rewardRef = bizRef.collection("rewards").doc(rewardId);
-    const nowIso = new Date().toISOString();
+    const nowDate = new Date();
+    const nowIso = nowDate.toISOString();
+    const undoExpiresAt = new Date(
+      nowDate.getTime() + UNDO_WINDOW_MS
+    ).toISOString();
     const actorDisplayName =
       staff.user.displayName?.trim() || staff.user.email.split("@")[0] || "";
 
-    const redeemed = await db.runTransaction(async (tx) => {
+    const result = await db.runTransaction(async (tx) => {
       const [bizSnap, rewardSnap] = await Promise.all([
         tx.get(bizRef),
         tx.get(rewardRef),
@@ -88,6 +93,9 @@ export async function POST(_request: Request, context: RouteContext) {
         redeemedRewardId: rewardId,
         redeemedRewardTitle: reward.rewardTitle,
         createdAt: nowIso,
+        undoExpiresAt,
+        undoneAt: null,
+        undoneBy: null,
       };
       tx.set(bizRef.collection("transactions").doc(auditId), audit);
 
@@ -105,6 +113,7 @@ export async function POST(_request: Request, context: RouteContext) {
           unlockedCount: 0,
           completedCardDelta: 0,
           leveledUpToName: null,
+          redeemedRewardId: rewardId,
           redeemedRewardTitle: reward.rewardTitle,
           at: nowIso,
         },
@@ -112,15 +121,30 @@ export async function POST(_request: Request, context: RouteContext) {
       });
 
       return {
-        ...reward,
-        id: rewardId,
-        status: "redeemed" as const,
-        redeemedAt: nowIso,
-        redeemedBy: staff.user.uid,
+        txId: auditId,
+        undoExpiresAt,
+        reward: {
+          ...reward,
+          id: rewardId,
+          status: "redeemed" as const,
+          redeemedAt: nowIso,
+          redeemedBy: staff.user.uid,
+        },
       };
     });
 
-    return NextResponse.json({ reward: redeemed }, { status: 200 });
+    return NextResponse.json(
+      {
+        reward: result.reward,
+        undoableTx: {
+          type: "redeem" as const,
+          txId: result.txId,
+          rewardId,
+          undoExpiresAt: result.undoExpiresAt,
+        },
+      },
+      { status: 200 }
+    );
   } catch (err) {
     if (err instanceof Error) {
       switch (err.message) {

@@ -143,6 +143,7 @@ export default async function BusinessSlugPage({
   return (
     <div className="space-y-5 pb-12">
       <LoyaltyCardPreview
+        businessId={business.id}
         businessName={business.name}
         branding={business.branding}
         levels={business.levels}
@@ -151,11 +152,13 @@ export default async function BusinessSlugPage({
         currentStamps={member?.currentCardStamps ?? 0}
         completedCardsCount={member?.completedCardsCount ?? 0}
         filledSlotIcons={member?.currentCardSlots.map((slot) => slot.icon)}
+        filledSlotTxIds={member?.currentCardSlots.map((slot) => slot.txId)}
       />
 
       {user ? (
         <>
           <CustomerRewardsSection
+            businessId={business.id}
             businessName={business.name}
             primaryColor={primary}
             accentColor={accent}

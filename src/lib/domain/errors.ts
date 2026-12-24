@@ -42,6 +42,9 @@ export const ERROR_KEYS = {
   rewardExpired: "errors.rewardExpired",
   reasonRequired: "errors.reasonRequired",
   invalidQrCode: "errors.invalidQrCode",
+  tooManyRequests: "errors.tooManyRequests",
+  resetCodeInvalid: "errors.resetCodeInvalid",
+  passwordsDoNotMatch: "errors.passwordsDoNotMatch",
 } as const;
 
 export type ErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS];
@@ -68,6 +71,11 @@ export function mapFirebaseAuthErrorToKey(code?: string): ErrorKey {
       return ERROR_KEYS.authProviderDisabled;
     case "auth/network-request-failed":
       return ERROR_KEYS.networkError;
+    case "auth/too-many-requests":
+      return ERROR_KEYS.tooManyRequests;
+    case "auth/expired-action-code":
+    case "auth/invalid-action-code":
+      return ERROR_KEYS.resetCodeInvalid;
     default:
       return ERROR_KEYS.generic;
   }

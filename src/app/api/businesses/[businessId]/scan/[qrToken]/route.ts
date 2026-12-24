@@ -112,7 +112,13 @@ export async function GET(_request: Request, context: RouteContext) {
       .sort((a, b) => (a.unlockedAt < b.unlockedAt ? 1 : -1));
 
     // Check if the customer's latest stamp transaction is eligible for 5-min quick undo
-    let undoableTx: { txId: string; undoExpiresAt: string; totalStamps: number } | null = null;
+    let undoableTx: {
+      type: "stamp" | "redeem";
+      txId: string;
+      undoExpiresAt: string;
+      totalStamps?: number;
+      rewardId?: string;
+    } | null = null;
     if (member?.lastStampTxId) {
       const lastTxSnap = await bizRef
         .collection("transactions")
@@ -124,11 +130,25 @@ export async function GET(_request: Request, context: RouteContext) {
         const canActorUndo =
           staff.role === "owner" || tx.actorUid === staff.user.uid;
         if (tx.type === "stamp" && !tx.undoneAt && withinWindow && canActorUndo) {
-          undoableTx = {
-            txId: tx.id,
-            undoExpiresAt: tx.undoExpiresAt as string,
-            totalStamps: tx.totalStamps,
-          };
+          // Only offer quick-undo if none of the rewards unlocked by this stamp were redeemed
+          const unlockedIds = tx.unlockedRewardIds ?? [];
+          let anyRedeemed = false;
+          if (unlockedIds.length > 0) {
+            const unlockedSnaps = await Promise.all(
+              unlockedIds.map((rid) => bizRef.collection("rewards").doc(rid).get())
+            );
+            anyRedeemed = unlockedSnaps.some(
+              (s) => s.exists && (s.data() as UnlockedReward).status === "redeemed"
+            );
+          }
+          if (!anyRedeemed) {
+            undoableTx = {
+              type: "stamp",
+              txId: tx.id,
+              undoExpiresAt: tx.undoExpiresAt as string,
+              totalStamps: tx.totalStamps,
+            };
+          }
         }
       }
     }

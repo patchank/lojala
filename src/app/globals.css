@@ -56,3 +56,243 @@ h4,
   border-radius: 1.5rem;
   box-shadow: 0 8px 30px -18px rgba(59, 40, 138, 0.18);
 }
+
+/* Joyful, organic reward-card animations driven by each business's brand colors */
+@keyframes lojala-reward-orbit {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes lojala-reward-pop {
+  0% {
+    transform: scale(0.96);
+  }
+  55% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes lojala-confetti-toss {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.9);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-dx, 0px), var(--confetti-dy, -90px), 0)
+      rotate(var(--confetti-rot, 240deg)) scale(0.75);
+  }
+}
+
+.lojala-reward-orbit-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.125rem;
+  padding: 2px;
+  isolation: isolate;
+}
+
+.lojala-reward-orbit-wrap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240%;
+  aspect-ratio: 1 / 1;
+  z-index: -1;
+  background: conic-gradient(
+    from 0deg,
+    var(--reward-primary, #3b288a) 0deg,
+    var(--reward-accent, #ff7052) 110deg,
+    rgba(255, 255, 255, 0.55) 180deg,
+    var(--reward-primary, #3b288a) 260deg,
+    var(--reward-accent, #ff7052) 320deg,
+    var(--reward-primary, #3b288a) 360deg
+  );
+  animation: lojala-reward-orbit 4.5s linear infinite;
+}
+
+.lojala-reward-orbit-inner {
+  position: relative;
+  border-radius: calc(1.125rem - 2px);
+  background-color: var(--reward-surface, #ffffff);
+}
+
+.lojala-reward-celebrate {
+  animation: lojala-reward-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lojala-confetti-piece {
+  position: absolute;
+  pointer-events: none;
+  animation: lojala-confetti-toss var(--confetti-dur, 1.9s)
+    cubic-bezier(0.16, 0.84, 0.44, 1) var(--confetti-delay, 0s) forwards;
+}
+
+/* Tactile ink-stamp press & subtle brand ripple for newly awarded stamps */
+@keyframes lojala-stamp-press {
+  0% {
+    opacity: 0;
+    transform: scale(1.42) rotate(-10deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(0.88) rotate(3deg);
+  }
+  75% {
+    transform: scale(1.06) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes lojala-stamp-ripple {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+.lojala-stamp-fresh {
+  animation: lojala-stamp-press 0.55s cubic-bezier(0.22, 1, 0.36, 1)
+    var(--stamp-delay, 0ms) both;
+}
+
+.lojala-stamp-ripple {
+  position: absolute;
+  inset: -2px;
+  border-radius: 1rem;
+  border: 2px solid var(--stamp-ring-color, currentColor);
+  pointer-events: none;
+  animation: lojala-stamp-ripple 0.7s ease-out var(--stamp-delay, 0ms) forwards;
+}
+
+/* Satisfying check-off and smooth exit when a reward is redeemed live */
+@keyframes lojala-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-18deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.18) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* "I don't want to go Mr. Stark" — pure GPU transform+opacity (zero blur repaints) */
+@keyframes lojala-stark-card {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.97);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(22px, -10px, 0) scale(0.95);
+  }
+}
+
+@keyframes lojala-stark-dust {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  18% {
+    opacity: 0.9;
+    transform: translate3d(8px, -4px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dust-dx, 70px), var(--dust-dy, -44px), 0)
+      rotate(var(--dust-rot, 160deg)) scale(0.15);
+  }
+}
+
+.lojala-reward-check-pop {
+  animation: lojala-check-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lojala-stark-card {
+  will-change: transform, opacity;
+  animation: lojala-stark-card 1.85s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.lojala-stark-dust {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: lojala-stark-dust var(--dust-dur, 0.85s)
+    cubic-bezier(0.16, 0.84, 0.44, 1) var(--dust-delay, 0.85s) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lojala-reward-orbit-wrap::before,
+  .lojala-reward-celebrate,
+  .lojala-confetti-piece,
+  .lojala-stamp-fresh,
+  .lojala-stamp-ripple,
+  .lojala-reward-check-pop,
+  .lojala-stark-card,
+  .lojala-stark-dust {
+    animation: none !important;
+  }
+  .lojala-confetti-piece,
+  .lojala-stamp-ripple,
+  .lojala-stark-dust {
+    display: none !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-poster {
+    box-shadow: none !important;
+    border: 1.5px solid rgba(59, 40, 138, 0.22) !important;
+    margin: 1.5rem auto !important;
+    max-width: 440px !important;
+    break-inside: avoid;
+  }
+}

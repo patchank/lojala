@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Gift, RotateCcw, Sparkles, X } from "lucide-react";
+import { CheckCircle2, Gift, RotateCcw, Sparkles, X } from "lucide-react";
 import {
   getContrastTextColor,
   hexWithAlpha,
@@ -24,7 +24,9 @@ export function LiveEventToast({ event, onDismiss }: LiveEventToastProps) {
   const isNegativeAdjust = event.type === "adjust" && event.stampsDelta < 0;
 
   let title = "";
-  if (isUndo) {
+  if (isUndo && event.redeemedRewardTitle) {
+    title = t("undoRedeemTitle", { rewardTitle: event.redeemedRewardTitle });
+  } else if (isUndo) {
     title = t("undoTitle", { businessName: event.businessName });
   } else if (isRedeem) {
     title = t("redeemTitle", {
@@ -87,6 +89,7 @@ export function LiveEventToast({ event, onDismiss }: LiveEventToastProps) {
 
   return (
     <div
+      key={event.eventId}
       role="status"
       aria-live="polite"
       className="fixed left-1/2 top-4 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2"
@@ -96,10 +99,14 @@ export function LiveEventToast({ event, onDismiss }: LiveEventToastProps) {
         style={containerStyle}
       >
         <div
-          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-2xl ${
+            isRedeem ? "lojala-reward-check-pop" : ""
+          }`}
           style={badgeStyle}
         >
-          {event.businessLogoUrl ? (
+          {isRedeem ? (
+            <CheckCircle2 className="h-5 w-5" />
+          ) : event.businessLogoUrl ? (
             <Image
               src={event.businessLogoUrl}
               alt={event.businessName}
@@ -109,7 +116,7 @@ export function LiveEventToast({ event, onDismiss }: LiveEventToastProps) {
             />
           ) : isNeutralRevert ? (
             <RotateCcw className="h-4 w-4" />
-          ) : isRedeem || event.unlockedCount > 0 ? (
+          ) : event.unlockedCount > 0 ? (
             <Gift className="h-4 w-4" />
           ) : (
             <Sparkles className="h-4 w-4" />

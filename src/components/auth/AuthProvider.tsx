@@ -39,6 +39,7 @@ interface AuthProviderProps {
 export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
   const [profile, setProfile] = useState<UserProfile | null>(initialProfile);
   const [liveEvent, setLiveEvent] = useState<LiveLoyaltyEvent | null>(null);
+  const [toastEvent, setToastEvent] = useState<LiveLoyaltyEvent | null>(null);
   const router = useRouter();
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
@@ -66,10 +67,29 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
       lastSeenEventIdRef.current = incoming.eventId;
       setLiveEvent(incoming);
 
+      const currentPath = (pathnameRef.current || "/").replace(/\/+$/, "") || "/";
+      const targetPath = incoming.businessSlug ? `/${incoming.businessSlug}` : "";
+      const isAlreadyOnBusinessCard = Boolean(
+        targetPath && currentPath.toLowerCase() === targetPath.toLowerCase()
+      );
+
+      // When already watching this business's card page, skip the top banner for stamps and
+      // redemptions—stamps animate directly on the card slots, and redemptions play an overlay
+      // right on top of the rewards section while removing the reward behind it.
+      const shouldShowToast = !(
+        isAlreadyOnBusinessCard &&
+        (incoming.type === "stamp" || incoming.type === "redeem")
+      );
+
+      setToastEvent(shouldShowToast ? incoming : null);
+
       if (dismissTimerRef.current) {
         window.clearTimeout(dismissTimerRef.current);
       }
       dismissTimerRef.current = window.setTimeout(() => {
+        setToastEvent((current) =>
+          current?.eventId === incoming.eventId ? null : current
+        );
         setLiveEvent((current) =>
           current?.eventId === incoming.eventId ? null : current
         );
@@ -80,13 +100,11 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
         new CustomEvent("lojala:loyalty-event", { detail: incoming })
       );
 
-      const currentPath = pathnameRef.current || "/";
       const isStaffOrAdminRoute =
         currentPath.startsWith("/staff") || currentPath.startsWith("/admin");
 
-      if (!isStaffOrAdminRoute && incoming.businessSlug) {
-        const targetPath = `/${incoming.businessSlug}`;
-        if (currentPath !== targetPath) {
+      if (!isStaffOrAdminRoute && targetPath) {
+        if (!isAlreadyOnBusinessCard) {
           router.push(targetPath);
           window.setTimeout(() => router.refresh(), 180);
         } else {
@@ -264,6 +282,7 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
       await fetch("/api/auth/session", { method: "DELETE" });
       setProfile(null);
       setLiveEvent(null);
+      setToastEvent(null);
       router.push("/");
       router.refresh();
     }
@@ -280,10 +299,10 @@ export function AuthProvider({ initialProfile, children }: AuthProviderProps) {
       }}
     >
       {children}
-      {liveEvent && (
+      {toastEvent && (
         <LiveEventToast
-          event={liveEvent}
-          onDismiss={() => setLiveEvent(null)}
+          event={toastEvent}
+          onDismiss={() => setToastEvent(null)}
         />
       )}
       {profile?.needsNameSetup && (

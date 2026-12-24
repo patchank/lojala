@@ -34,9 +34,11 @@ export interface ScannedCustomerSummary {
 }
 
 export interface UndoableTxInfo {
+  type: "stamp" | "redeem";
   txId: string;
   undoExpiresAt: string;
-  totalStamps: number;
+  totalStamps?: number;
+  rewardId?: string;
 }
 
 interface CustomerActionSheetProps {
@@ -197,6 +199,26 @@ export function CustomerActionSheet({
     setSuccessLines([]);
 
     try {
+      if (undoableTx.type === "redeem" && undoableTx.rewardId) {
+        const res = await fetch(
+          `/api/businesses/${businessId}/rewards/${encodeURIComponent(undoableTx.rewardId)}/undo-redeem`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ txId: undoableTx.txId }),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          setErrorKey((data.errorKey as ErrorKey) || ERROR_KEYS.generic);
+          return;
+        }
+        setRewards((data.availableRewards as UnlockedReward[]) || []);
+        setUndoableTx(null);
+        setSuccessLines([t("undoRedeemSuccess")]);
+        return;
+      }
+
       const res = await fetch(
         `/api/businesses/${businessId}/stamps/${encodeURIComponent(undoableTx.txId)}/undo`,
         { method: "POST" }
@@ -236,6 +258,7 @@ export function CustomerActionSheet({
 
       setRewards((prev) => prev.filter((r) => r.id !== reward.id));
       setConfirmRedeemId(null);
+      setUndoableTx((data.undoableTx as UndoableTxInfo | null) || null);
       setSuccessLines([t("redeemSuccess", { title: reward.rewardTitle })]);
     } catch {
       setErrorKey(ERROR_KEYS.networkError);

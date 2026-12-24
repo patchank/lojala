@@ -282,6 +282,7 @@ export async function POST(request: Request, context: RouteContext) {
         ...result,
         availableRewards,
         undoableTx: {
+          type: "stamp" as const,
           txId: result.txId,
           undoExpiresAt: result.undoExpiresAt,
           totalStamps: result.totalStamps,

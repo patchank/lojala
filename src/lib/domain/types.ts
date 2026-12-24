@@ -27,6 +27,7 @@ export interface LiveLoyaltyEvent {
   unlockedCount: number;
   completedCardDelta: number;
   leveledUpToName: string | null;
+  redeemedRewardId?: string | null;
   redeemedRewardTitle: string | null;
   at: string;
 }

@@ -6,6 +6,7 @@ import type {
   WalletMembershipSummary,
 } from "@/lib/domain/types";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
+import { listUserStaffBusinesses } from "@/lib/firebase/authz";
 import { getServerSessionUser } from "@/lib/firebase/session";
 
 export const dynamic = "force-dynamic";
@@ -89,6 +90,16 @@ export default async function WalletPage() {
     redirect("/login?next=/wallet");
   }
 
-  const memberships = await loadWalletMemberships(user.uid);
-  return <WalletView profile={user} memberships={memberships} />;
+  const [memberships, staffBusinesses] = await Promise.all([
+    loadWalletMemberships(user.uid),
+    listUserStaffBusinesses(user),
+  ]);
+
+  return (
+    <WalletView
+      profile={user}
+      memberships={memberships}
+      staffBusinesses={staffBusinesses}
+    />
+  );
 }

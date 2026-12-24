@@ -13,6 +13,8 @@
 # Misc
 .DS_Store
 *.pem
+todo.md
+brand/misc/*
 
 # Debug
 npm-debug.log*

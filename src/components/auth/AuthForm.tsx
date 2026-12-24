@@ -292,12 +292,26 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
         </div>
 
         <div>
-          <label
-            htmlFor="auth-password"
-            className="mb-1.5 block text-sm font-medium text-[var(--lojala-ink)]"
-          >
-            {tAuth("passwordLabel")}
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="auth-password"
+              className="block text-sm font-medium text-[var(--lojala-ink)]"
+            >
+              {tAuth("passwordLabel")}
+            </label>
+            {mode === "login" && (
+              <Link
+                href={
+                  email.trim()
+                    ? `/forgot-password?email=${encodeURIComponent(email.trim())}`
+                    : "/forgot-password"
+                }
+                className="text-xs font-semibold text-[var(--lojala-indigo)] hover:underline"
+              >
+                {tAuth("forgotPasswordLink")}
+              </Link>
+            )}
+          </div>
           <input
             id="auth-password"
             type="password"
